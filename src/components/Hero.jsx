@@ -1,6 +1,10 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const Hero = () => {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   return (
     <section 
       className="bg-cover bg-center rounded-2xl min-h-[300px] sm:min-h-[400px] lg:min-h-[480px] flex flex-col items-center justify-center text-center text-white p-4 sm:p-6 lg:p-8" 
@@ -15,12 +19,37 @@ const Hero = () => {
         Upload your prescription or browse over 10,000+ health products.
       </p>
       <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row justify-center gap-3 sm:gap-4 px-4 w-full sm:w-auto">
-        <button className="button_primary px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg w-full sm:w-auto">
-          Upload Prescription
-        </button>
-        <button className="button_secondary px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg bg-white hover:bg-gray-100 text-primary w-full sm:w-auto">
-          Shop Now
-        </button>
+        {isAuthenticated ? (
+          <>
+            <button 
+              onClick={() => navigate('/categories')}
+              className="button_primary px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg w-full sm:w-auto"
+            >
+              Browse Products
+            </button>
+            <button 
+              onClick={() => navigate('/profile')}
+              className="button_secondary px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg bg-white hover:bg-gray-100 text-primary w-full sm:w-auto"
+            >
+              View Profile
+            </button>
+          </>
+        ) : (
+          <>
+            <button 
+              onClick={() => navigate('/signup')}
+              className="button_primary px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg w-full sm:w-auto"
+            >
+              Get Started
+            </button>
+            <button 
+              onClick={() => navigate('/login')}
+              className="button_secondary px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg bg-white hover:bg-gray-100 text-primary w-full sm:w-auto"
+            >
+              Sign In
+            </button>
+          </>
+        )}
       </div>
     </section>
   );

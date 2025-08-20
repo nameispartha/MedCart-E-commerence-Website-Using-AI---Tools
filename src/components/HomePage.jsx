@@ -4,6 +4,9 @@ import HealthCategories from './HealthCategories';
 import FeaturedProducts from './FeaturedProducts';
 import PrescriptionUpload from './PrescriptionUpload';
 import Testimonials from './Testimonials';
+
+import UserDashboard from './UserDashboard';
+// import ProjectFlow from './ProjectFlow';
 import Footer from './Footer';
 
 const HomePage = () => {
@@ -22,11 +25,14 @@ const HomePage = () => {
       <div className="layout-container flex h-full grow flex-col">
         <main className="main_container flex-1 py-10">
           <Hero />
+          <UserDashboard />
           <HealthCategories />
           <FeaturedProducts
             onViewAllClick={handleViewAllClick}
             onProductClick={handleProductClick}
           />
+
+          {/* <ProjectFlow /> */}
           <PrescriptionUpload />
           <Testimonials />
         </main>

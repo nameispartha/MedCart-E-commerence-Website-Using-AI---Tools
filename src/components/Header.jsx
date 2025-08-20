@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { useAuth } from '../context/AuthContext';
+import { useSearch } from '../context/SearchContext';
+import SearchDropdown from './SearchDropdown';
 
 const Header = () => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+  const { searchQuery, setSearchQuery, setIsSearchOpen } = useSearch();
+  
+  // Get cart items count from Redux store
+  const cartItems = useSelector((state) => state.cart.items);
+  const cartItemsCount = cartItems.reduce((total, item) => total + item.quantity, 0);
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -27,7 +37,7 @@ const Header = () => {
 
         {/* Search Bar - Hidden on mobile */}
         <div className="hidden md:flex flex-1 justify-center px-8">
-          <div className="w-full max-w-lg">
+          <div className="w-full max-w-lg relative">
             <label className="relative text-gray-400 focus-within:text-gray-600 block">
               <svg className="pointer-events-none w-5 h-5 absolute top-1/2 transform -translate-y-1/2 left-3" fill="currentColor" height="24px" viewBox="0 0 256 256" width="24px" xmlns="http://www.w3.org/2000/svg">
                 <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
@@ -36,20 +46,76 @@ const Header = () => {
                 className="form-input w-full rounded-full border-gray-300 focus:border-primary focus:ring-primary sm:text-sm pl-10 py-2.5" 
                 placeholder="Search for medicines, health products…" 
                 type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (e.target.value.trim()) {
+                    setIsSearchOpen(true);
+                  } else {
+                    setIsSearchOpen(false);
+                  }
+                }}
+                onFocus={() => {
+                  if (searchQuery.trim()) {
+                    setIsSearchOpen(true);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && searchQuery.trim()) {
+                    navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
+                    setIsSearchOpen(false);
+                  }
+                }}
               />
             </label>
+            <SearchDropdown />
           </div>
         </div>
 
         {/* Auth Buttons and Cart - Hidden on mobile */}
         <div className="hidden md:flex items-center gap-2">
-          <button onClick={() => navigate('/login')} className="button_secondary">Login</button>
-          <button onClick={() => navigate('/signup')} className="button_primary">Sign Up</button>
+          {isAuthenticated ? (
+            <>
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-gray-700">
+                  Welcome, {user?.firstName}!
+                </span>
+                <button 
+                  onClick={() => navigate('/profile')} 
+                  className="text-sm text-primary hover:text-blue-600 transition-colors"
+                >
+                  Profile
+                </button>
+                <button 
+                  onClick={() => navigate('/orders')} 
+                  className="text-sm text-primary hover:text-blue-600 transition-colors"
+                >
+                  Orders
+                </button>
+                <button 
+                  onClick={logout} 
+                  className="text-sm text-gray-600 hover:text-red-600 transition-colors"
+                >
+                  Logout
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button onClick={() => navigate('/login')} className="button_secondary">Login</button>
+              <button onClick={() => navigate('/signup')} className="button_primary">Sign Up</button>
+            </>
+          )}
+          
           <button onClick={() => navigate('/cart')} className="relative rounded-full p-2 text-text-secondary hover:bg-gray-100 hover:text-primary focus:outline-none" title="Cart">
             <svg fill="currentColor" height="24px" viewBox="0 0 256 256" width="24px" xmlns="http://www.w3.org/2000/svg">
               <path d="M222.14,58.87A8,8,0,0,0,216,56H54.68L49.79,29.14A16,16,0,0,0,34.05,16H16a8,8,0,0,0,0,16h18L59.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,152,204a28,28,0,1,0,28-28H83.17a8,8,0,0,1-7.87-6.57L72.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,222.14,58.87ZM96,204a12,12,0,1,1-12-12A12,12,0,0,1,96,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,192,204Zm4-74.57A8,8,0,0,1,188.1,136H69.22L57.59,72H206.41Z"></path>
             </svg>
-            <span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-error ring-2 ring-white"></span>
+            {cartItemsCount > 0 && (
+              <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">
+                {cartItemsCount}
+              </span>
+            )}
           </button>
         </div>
 
@@ -59,7 +125,11 @@ const Header = () => {
             <svg fill="currentColor" height="24px" viewBox="0 0 256 256" width="24px" xmlns="http://www.w3.org/2000/svg">
               <path d="M222.14,58.87A8,8,0,0,0,216,56H54.68L49.79,29.14A16,16,0,0,0,34.05,16H16a8,8,0,0,0,0,16h18L59.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,152,204a28,28,0,1,0,28-28H83.17a8,8,0,0,1-7.87-6.57L72.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,222.14,58.87ZM96,204a12,12,0,1,1-12-12A12,12,0,0,1,96,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,192,204Zm4-74.57A8,8,0,0,1,188.1,136H69.22L57.59,72H206.41Z"></path>
             </svg>
-            <span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-error ring-2 ring-white"></span>
+            {cartItemsCount > 0 && (
+              <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full">
+                {cartItemsCount}
+              </span>
+            )}
           </button>
           <button 
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -77,7 +147,7 @@ const Header = () => {
         <div className="md:hidden bg-white border-t border-gray-200">
           <div className="px-6 py-4">
             {/* Mobile search */}
-            <div className="mb-4">
+            <div className="mb-4 relative">
               <label className="relative text-gray-400 focus-within:text-gray-600 block">
                 <svg className="pointer-events-none w-5 h-5 absolute top-1/2 transform -translate-y-1/2 left-3" fill="currentColor" height="24px" viewBox="0 0 256 256" width="24px" xmlns="http://www.w3.org/2000/svg">
                   <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
@@ -86,13 +156,49 @@ const Header = () => {
                   className="form-input w-full rounded-full border-gray-300 focus:border-primary focus:ring-primary text-sm pl-10 py-2.5" 
                   placeholder="Search for medicines, health products…" 
                   type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (e.target.value.trim()) {
+                      setIsSearchOpen(true);
+                    } else {
+                      setIsSearchOpen(false);
+                    }
+                  }}
+                  onFocus={() => {
+                    if (searchQuery.trim()) {
+                      setIsSearchOpen(true);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && searchQuery.trim()) {
+                      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
+                      setIsSearchOpen(false);
+                    }
+                  }}
                 />
               </label>
+              <SearchDropdown />
             </div>
             {/* Mobile auth buttons */}
             <div className="flex flex-col gap-2">
-              <button onClick={() => navigate('/login')} className="button_secondary w-full">Login</button>
-              <button onClick={() => navigate('/signup')} className="button_primary w-full">Sign Up</button>
+              {isAuthenticated ? (
+                <>
+                  <div className="text-center mb-3">
+                    <p className="text-sm text-gray-700 mb-2">
+                      Welcome, {user?.firstName}!
+                    </p>
+                  </div>
+                  <button onClick={() => navigate('/profile')} className="button_secondary w-full">Profile</button>
+                  <button onClick={() => navigate('/orders')} className="button_secondary w-full">Orders</button>
+                  <button onClick={logout} className="button_secondary w-full text-red-600 hover:text-red-700">Logout</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => navigate('/login')} className="button_secondary w-full">Login</button>
+                  <button onClick={() => navigate('/signup')} className="button_primary w-full">Sign Up</button>
+                </>
+              )}
             </div>
           </div>
         </div>
